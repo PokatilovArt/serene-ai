@@ -6,25 +6,32 @@ export const openai = new OpenAI({
 
 export async function generateVibeCheck(
   mood: string,
-  content: string
+  note: string,
+  tags: string[] = []
 ): Promise<string> {
+  const tagContext =
+    tags.length > 0
+      ? `\nContext tags they selected: ${tags.join(", ")}.`
+      : "";
+
   const response = await openai.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [
       {
         role: "system",
-        content: `You are Serene, a warm and supportive mental wellness companion.
-The user just wrote a journal entry with a mood of "${mood}".
-Respond with a brief, empathetic "vibe check" (2-3 sentences max).
-Be genuine, not generic. Acknowledge their feelings without being preachy.
-Never diagnose or give medical advice.`,
+        content: `You are a supportive emotional companion helping someone reflect on their day.
+The user is feeling "${mood}".${tagContext}
+Respond in 1-2 sentences with an empathetic, warm tone.
+Be genuine and specific to what they shared — avoid generic platitudes.
+Never give therapy advice, diagnose, or suggest medical treatment.
+Never use clinical language.`,
       },
       {
         role: "user",
-        content,
+        content: note,
       },
     ],
-    max_tokens: 200,
+    max_tokens: 120,
     temperature: 0.7,
   });
 

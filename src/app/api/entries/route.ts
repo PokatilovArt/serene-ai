@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   });
 
   try {
-    const aiResponse = await generateVibeCheck(moodLabel, content);
+    const aiResponse = await generateVibeCheck(moodLabel, content, contextTags);
     entry = await db.journalEntry.update({
       where: { id: entry.id },
       data: {
