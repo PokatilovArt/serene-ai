@@ -32,9 +32,13 @@ interface Props {
   entry: JournalEntry;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
+  streamingVibeCheck?: {
+    text: string;
+    isStreaming: boolean;
+  } | null;
 }
 
-export function JournalEntryCard({ entry, onDelete, onEdit }: Props) {
+export function JournalEntryCard({ entry, onDelete, onEdit, streamingVibeCheck }: Props) {
   const moodOption = MOOD_OPTIONS.find((m) => m.value === entry.mood);
   const colors = MOOD_COLORS[entry.mood] ?? FALLBACK_MOOD_COLOR;
 
@@ -47,6 +51,15 @@ export function JournalEntryCard({ entry, onDelete, onEdit }: Props) {
     entry.content.length > NOTE_PREVIEW_LENGTH
       ? entry.content.slice(0, NOTE_PREVIEW_LENGTH).trimEnd() + "..."
       : entry.content;
+
+  // Determine vibe check display: streaming overrides persisted state
+  const isStreaming = streamingVibeCheck?.isStreaming ?? false;
+  const streamText = streamingVibeCheck?.text ?? "";
+  const showStreamingVibeCheck = isStreaming || (streamText && entry.aiResponseStatus !== "COMPLETED");
+  const showPersistedVibeCheck =
+    !showStreamingVibeCheck &&
+    entry.aiResponseStatus === "COMPLETED" &&
+    entry.aiResponse;
 
   return (
     <Card
@@ -75,7 +88,6 @@ export function JournalEntryCard({ entry, onDelete, onEdit }: Props) {
             </div>
           </div>
 
-          {/* action buttons — visible on hover */}
           <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
             <Button
               variant="ghost"
@@ -117,8 +129,29 @@ export function JournalEntryCard({ entry, onDelete, onEdit }: Props) {
           {preview}
         </p>
 
-        {/* ── AI vibe check ── */}
-        {entry.aiResponseStatus === "COMPLETED" && entry.aiResponse && (
+        {/* ── AI vibe check: streaming ── */}
+        {showStreamingVibeCheck && (
+          <div className="mt-4 flex gap-2.5 rounded-xl bg-[#F5F3FF] p-3.5">
+            <Sparkles className={cn(
+              "mt-0.5 h-4 w-4 shrink-0 text-[#8B7CF6]",
+              isStreaming && "animate-pulse"
+            )} />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-[#8B7CF6]">
+                Vibe Check
+              </p>
+              <p className="mt-0.5 text-sm leading-relaxed text-[#475569]">
+                {streamText}
+                {isStreaming && (
+                  <span className="ml-0.5 inline-block h-3.5 w-0.5 animate-pulse bg-[#8B7CF6]" />
+                )}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* ── AI vibe check: persisted ── */}
+        {showPersistedVibeCheck && (
           <div className="mt-4 flex gap-2.5 rounded-xl bg-[#F5F3FF] p-3.5">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#8B7CF6]" />
             <div>
@@ -132,13 +165,17 @@ export function JournalEntryCard({ entry, onDelete, onEdit }: Props) {
           </div>
         )}
 
-        {entry.aiResponseStatus === "IN_PROGRESS" && (
+        {/* ── AI vibe check: pending (no stream active) ── */}
+        {!showStreamingVibeCheck &&
+          !showPersistedVibeCheck &&
+          entry.aiResponseStatus === "IN_PROGRESS" && (
           <div className="mt-4 rounded-xl bg-[#F8FAFC] p-3.5">
             <p className="text-sm text-[#94A3B8]">Generating vibe check...</p>
           </div>
         )}
 
-        {entry.aiResponseStatus === "FAILED" && (
+        {!showStreamingVibeCheck &&
+          entry.aiResponseStatus === "FAILED" && (
           <div className="mt-4 rounded-xl bg-red-50 p-3.5">
             <p className="text-sm text-red-600">
               Vibe check unavailable for this entry.

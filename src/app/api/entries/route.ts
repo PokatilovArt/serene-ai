@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AiResponseStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
-import { journalEntrySchema, MOOD_OPTIONS } from "@/lib/validations";
-import { generateVibeCheck } from "@/lib/openai";
-
-const MAX_AI_RETRIES = 3;
+import { journalEntrySchema } from "@/lib/validations";
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser();
@@ -46,11 +43,11 @@ export async function POST(req: NextRequest) {
   }
 
   const { content, mood, contextTags } = parsed.data;
-  const moodLabel =
-    MOOD_OPTIONS.find((m) => m.value === mood)?.label.toLowerCase() ?? "calm";
 
-  // Create entry with PENDING AI status
-  let entry = await db.journalEntry.create({
+  // Save entry immediately with PENDING AI status.
+  // The frontend will stream the vibe check via /api/vibe-check
+  // and persist it via PATCH /api/entries/[id]/vibe-check.
+  const entry = await db.journalEntry.create({
     data: {
       userId: user.id,
       content,
@@ -59,32 +56,6 @@ export async function POST(req: NextRequest) {
       aiResponseStatus: AiResponseStatus.PENDING,
     },
   });
-
-  // Attempt AI response generation
-  entry = await db.journalEntry.update({
-    where: { id: entry.id },
-    data: { aiResponseStatus: AiResponseStatus.IN_PROGRESS },
-  });
-
-  try {
-    const aiResponse = await generateVibeCheck(moodLabel, content, contextTags);
-    entry = await db.journalEntry.update({
-      where: { id: entry.id },
-      data: {
-        aiResponse,
-        aiResponseStatus: AiResponseStatus.COMPLETED,
-        aiRetryCount: 1,
-      },
-    });
-  } catch {
-    entry = await db.journalEntry.update({
-      where: { id: entry.id },
-      data: {
-        aiResponseStatus: AiResponseStatus.FAILED,
-        aiRetryCount: 1,
-      },
-    });
-  }
 
   return NextResponse.json(entry, { status: 201 });
 }

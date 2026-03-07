@@ -4,10 +4,17 @@ import { useMemo } from "react";
 import { Calendar } from "lucide-react";
 import { JournalEntryCard, type JournalEntry } from "@/components/journal-entry-card";
 
+interface StreamingVibeCheck {
+  text: string;
+  isStreaming: boolean;
+}
+
 interface JournalTimelineProps {
   entries: JournalEntry[];
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
+  streamingEntryId?: string | null;
+  streamingVibeCheck?: StreamingVibeCheck | null;
 }
 
 interface DateGroup {
@@ -51,7 +58,13 @@ function groupByDate(entries: JournalEntry[]): DateGroup[] {
   return Array.from(map, ([label, entries]) => ({ label, entries }));
 }
 
-export function JournalTimeline({ entries, onDelete, onEdit }: JournalTimelineProps) {
+export function JournalTimeline({
+  entries,
+  onDelete,
+  onEdit,
+  streamingEntryId,
+  streamingVibeCheck,
+}: JournalTimelineProps) {
   const groups = useMemo(() => groupByDate(entries), [entries]);
 
   if (entries.length === 0) {
@@ -105,6 +118,11 @@ export function JournalTimeline({ entries, onDelete, onEdit }: JournalTimelinePr
                   entry={entry}
                   onDelete={onDelete}
                   onEdit={onEdit}
+                  streamingVibeCheck={
+                    entry.id === streamingEntryId
+                      ? streamingVibeCheck
+                      : null
+                  }
                 />
               </div>
             ))}

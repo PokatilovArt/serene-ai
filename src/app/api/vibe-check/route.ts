@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { Mood } from "@prisma/client";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
-import { generateVibeCheck } from "@/lib/openai";
+import { streamVibeCheck } from "@/lib/openai";
 import { CONTEXT_TAG_OPTIONS, MOOD_OPTIONS } from "@/lib/validations";
 
 const vibeCheckSchema = z.object({
@@ -12,6 +12,7 @@ const vibeCheckSchema = z.object({
     .string()
     .min(1, "Note is required")
     .max(5000, "Note too long"),
+  entryId: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -37,13 +38,53 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { mood, tags, note } = parsed.data;
+  const { mood, tags, note, entryId } = parsed.data;
   const moodLabel =
     MOOD_OPTIONS.find((m) => m.value === mood)?.label.toLowerCase() ?? "calm";
 
   try {
-    const vibeCheck = await generateVibeCheck(moodLabel, note, tags);
-    return NextResponse.json({ vibeCheck });
+    const stream = await streamVibeCheck(moodLabel, note, tags);
+
+    const encoder = new TextEncoder();
+
+    const readable = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const chunk of stream) {
+            const token = chunk.choices[0]?.delta?.content;
+            if (token) {
+              controller.enqueue(
+                encoder.encode(`data: ${JSON.stringify({ token })}\n\n`)
+              );
+            }
+          }
+
+          // Send done event with optional entryId for DB persistence
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ done: true, entryId: entryId ?? null })}\n\n`
+            )
+          );
+          controller.close();
+        } catch (err) {
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ error: "Stream interrupted" })}\n\n`
+            )
+          );
+          controller.close();
+          console.error("Vibe check stream error:", err);
+        }
+      },
+    });
+
+    return new Response(readable, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+      },
+    });
   } catch (err) {
     console.error("Vibe check generation failed:", err);
     return NextResponse.json(
