@@ -1,0 +1,64 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { JournalForm } from "@/components/journal-form";
+import { JournalTimeline } from "@/components/journal-timeline";
+import type { JournalEntry } from "@/components/journal-entry-card";
+
+export default function JournalPage() {
+  const router = useRouter();
+  const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchEntries = useCallback(async () => {
+    const res = await fetch("/api/entries");
+    if (res.ok) {
+      const data = await res.json();
+      setEntries(data.entries);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchEntries();
+  }, [fetchEntries]);
+
+  function handleNewEntry(entry: JournalEntry) {
+    setEntries((prev) => [entry, ...prev]);
+  }
+
+  async function handleDelete(id: string) {
+    const res = await fetch(`/api/entries/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setEntries((prev) => prev.filter((e) => e.id !== id));
+    }
+  }
+
+  function handleEdit(id: string) {
+    router.push(`/journal/${id}/edit`);
+  }
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Your Journal</h1>
+        <p className="text-[#64748B]">
+          How are you feeling today? Write it down.
+        </p>
+      </div>
+
+      <JournalForm onSuccess={handleNewEntry} />
+
+      {loading ? (
+        <p className="py-12 text-center text-[#94A3B8]">Loading...</p>
+      ) : (
+        <JournalTimeline
+          entries={entries}
+          onDelete={handleDelete}
+          onEdit={handleEdit}
+        />
+      )}
+    </div>
+  );
+}
