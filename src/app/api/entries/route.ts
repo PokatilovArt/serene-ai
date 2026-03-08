@@ -4,13 +4,15 @@ import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { journalEntrySchema } from "@/lib/validations";
 import { shouldEmbed, generateAndStoreEmbedding } from "@/lib/embeddings";
+import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
+import { ENTRIES_DEFAULT_LIMIT, ENTRIES_MAX_LIMIT } from "@/lib/config";
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser();
   if (!user) return unauthorizedResponse();
 
   const { searchParams } = req.nextUrl;
-  const limit = Math.min(Number(searchParams.get("limit") ?? 20), 50);
+  const limit = Math.min(Number(searchParams.get("limit") ?? ENTRIES_DEFAULT_LIMIT), ENTRIES_MAX_LIMIT);
   const cursor = searchParams.get("cursor") ?? undefined;
 
   const entries = await db.journalEntry.findMany({
@@ -45,16 +47,19 @@ export async function POST(req: NextRequest) {
 
   const { content, mood, contextTags } = parsed.data;
 
-  // Save entry immediately with PENDING AI status.
-  // The frontend will stream the vibe check via /api/vibe-check
-  // and persist it via PATCH /api/entries/[id]/vibe-check.
+  const gibberish = isLikelyGibberish(content);
+
+  // Save entry immediately. If gibberish, skip AI and store guidance response.
   const entry = await db.journalEntry.create({
     data: {
       userId: user.id,
       content,
       mood,
       contextTags,
-      aiResponseStatus: AiResponseStatus.PENDING,
+      aiResponseStatus: gibberish
+        ? AiResponseStatus.SKIPPED_LOW_QUALITY
+        : AiResponseStatus.PENDING,
+      ...(gibberish ? { aiResponse: LOW_QUALITY_RESPONSE } : {}),
     },
   });
 

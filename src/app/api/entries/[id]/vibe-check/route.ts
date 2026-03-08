@@ -3,9 +3,10 @@ import { z } from "zod";
 import { AiResponseStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
+import { AI_RESPONSE_MAX_LENGTH } from "@/lib/config";
 
 const saveSchema = z.object({
-  aiResponse: z.string().min(1).max(2000),
+  aiResponse: z.string().min(1).max(AI_RESPONSE_MAX_LENGTH),
 });
 
 export async function PATCH(

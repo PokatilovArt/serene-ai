@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MOOD_OPTIONS } from "@/lib/validations";
 import { cn } from "@/lib/utils";
+import { NOTE_PREVIEW_LENGTH } from "@/lib/config";
 
 export interface JournalEntry {
   id: string;
@@ -26,7 +27,6 @@ const MOOD_COLORS: Record<string, { bg: string; border: string; text: string; ic
 
 const FALLBACK_MOOD_COLOR = { bg: "bg-gray-50", border: "border-gray-200", text: "text-gray-700", icon: "bg-gray-100 text-gray-600" };
 
-const NOTE_PREVIEW_LENGTH = 140;
 
 interface Props {
   entry: JournalEntry;

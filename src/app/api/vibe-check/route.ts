@@ -6,6 +6,8 @@ import { streamVibeCheck, generateEmbedding } from "@/lib/openai";
 import { findSimilarEntries } from "@/lib/embeddings";
 import { CONTEXT_TAG_OPTIONS, MOOD_OPTIONS } from "@/lib/validations";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
+import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
+import { CONTENT_MAX_LENGTH } from "@/lib/config";
 
 const vibeCheckSchema = z.object({
   mood: z.nativeEnum(Mood),
@@ -13,7 +15,7 @@ const vibeCheckSchema = z.object({
   note: z
     .string()
     .min(1, "Note is required")
-    .max(5000, "Note too long"),
+    .max(CONTENT_MAX_LENGTH, "Note too long"),
   entryId: z.string().optional(),
 });
 
@@ -43,6 +45,32 @@ export async function POST(req: NextRequest) {
   const { mood, tags, note, entryId } = parsed.data;
   const moodLabel =
     MOOD_OPTIONS.find((m) => m.value === mood)?.label.toLowerCase() ?? "calm";
+
+  // Gibberish guardrail: skip AI for low-quality input
+  if (isLikelyGibberish(note)) {
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify({ token: LOW_QUALITY_RESPONSE })}\n\n`)
+        );
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ done: true, entryId: entryId ?? null, skippedLowQuality: true })}\n\n`
+          )
+        );
+        controller.close();
+      },
+    });
+
+    return new Response(readable, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+      },
+    });
+  }
 
   // Safety guardrail: bypass AI for crisis language
   if (containsCrisisLanguage(note)) {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Mood } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
+import { WEEKLY_STATS_DAYS } from "@/lib/config";
 
 const ALL_MOODS: Mood[] = [
   Mood.HAPPY,
@@ -16,7 +17,7 @@ export async function GET() {
   if (!user) return unauthorizedResponse();
 
   const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - WEEKLY_STATS_DAYS);
 
   const entries = await db.journalEntry.findMany({
     where: {
