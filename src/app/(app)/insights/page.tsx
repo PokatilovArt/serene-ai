@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MoodChart } from "@/components/mood-chart";
+import { WeeklyMoodChart } from "@/components/weekly-mood-chart";
 
 interface MoodStats {
   stats: { date: string; mood: string; score: number }[];
@@ -54,6 +55,8 @@ export default function InsightsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <WeeklyMoodChart />
 
       {data.stats.length > 0 ? (
         <Card>
