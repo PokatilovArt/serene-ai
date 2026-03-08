@@ -1,0 +1,49 @@
+import { db } from "@/lib/db";
+import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
+import { generateVibeCheck } from "@/lib/openai";
+
+export async function processVibeCheckBatch(batchSize = 5): Promise<number> {
+  const pendingEntries = await db.journalEntry.findMany({
+    where: { aiResponseStatus: "PENDING" },
+    orderBy: { createdAt: "asc" },
+    take: batchSize,
+  });
+
+  let processed = 0;
+
+  for (const entry of pendingEntries) {
+    try {
+      await db.journalEntry.update({
+        where: { id: entry.id },
+        data: { aiResponseStatus: "IN_PROGRESS" },
+      });
+
+      let aiResponse: string;
+
+      if (containsCrisisLanguage(entry.content)) {
+        aiResponse = CRISIS_RESPONSE;
+      } else {
+        aiResponse = await generateVibeCheck(
+          entry.mood,
+          entry.content,
+          entry.contextTags
+        );
+      }
+
+      await db.journalEntry.update({
+        where: { id: entry.id },
+        data: { aiResponse, aiResponseStatus: "COMPLETED" },
+      });
+
+      processed++;
+    } catch (error) {
+      console.error(`Worker failed for entry ${entry.id}:`, error);
+      await db.journalEntry.update({
+        where: { id: entry.id },
+        data: { aiResponseStatus: "FAILED" },
+      });
+    }
+  }
+
+  return processed;
+}
