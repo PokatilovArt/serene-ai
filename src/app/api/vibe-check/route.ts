@@ -5,6 +5,7 @@ import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { streamVibeCheck } from "@/lib/openai";
 import { CONTEXT_TAG_OPTIONS, MOOD_OPTIONS } from "@/lib/validations";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
+import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
 
 const vibeCheckSchema = z.object({
   mood: z.nativeEnum(Mood),
@@ -42,6 +43,32 @@ export async function POST(req: NextRequest) {
   const { mood, tags, note, entryId } = parsed.data;
   const moodLabel =
     MOOD_OPTIONS.find((m) => m.value === mood)?.label.toLowerCase() ?? "calm";
+
+  // Gibberish guardrail: skip AI for low-quality input
+  if (isLikelyGibberish(note)) {
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify({ token: LOW_QUALITY_RESPONSE })}\n\n`)
+        );
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ done: true, entryId: entryId ?? null, skippedLowQuality: true })}\n\n`
+          )
+        );
+        controller.close();
+      },
+    });
+
+    return new Response(readable, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+      },
+    });
+  }
 
   // Safety guardrail: bypass AI for crisis language
   if (containsCrisisLanguage(note)) {

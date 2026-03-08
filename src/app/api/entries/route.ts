@@ -3,6 +3,7 @@ import { AiResponseStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { journalEntrySchema } from "@/lib/validations";
+import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser();
@@ -44,16 +45,19 @@ export async function POST(req: NextRequest) {
 
   const { content, mood, contextTags } = parsed.data;
 
-  // Save entry immediately with PENDING AI status.
-  // The frontend will stream the vibe check via /api/vibe-check
-  // and persist it via PATCH /api/entries/[id]/vibe-check.
+  const gibberish = isLikelyGibberish(content);
+
+  // Save entry immediately. If gibberish, skip AI and store guidance response.
   const entry = await db.journalEntry.create({
     data: {
       userId: user.id,
       content,
       mood,
       contextTags,
-      aiResponseStatus: AiResponseStatus.PENDING,
+      aiResponseStatus: gibberish
+        ? AiResponseStatus.SKIPPED_LOW_QUALITY
+        : AiResponseStatus.PENDING,
+      ...(gibberish ? { aiResponse: LOW_QUALITY_RESPONSE } : {}),
     },
   });
 

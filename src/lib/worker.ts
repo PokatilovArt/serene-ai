@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
+import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
 import { generateVibeCheck } from "@/lib/openai";
 
 export async function processVibeCheckBatch(batchSize = 5): Promise<number> {
@@ -17,6 +18,18 @@ export async function processVibeCheckBatch(batchSize = 5): Promise<number> {
         where: { id: entry.id },
         data: { aiResponseStatus: "IN_PROGRESS" },
       });
+
+      if (isLikelyGibberish(entry.content)) {
+        await db.journalEntry.update({
+          where: { id: entry.id },
+          data: {
+            aiResponse: LOW_QUALITY_RESPONSE,
+            aiResponseStatus: "SKIPPED_LOW_QUALITY",
+          },
+        });
+        processed++;
+        continue;
+      }
 
       let aiResponse: string;
 
