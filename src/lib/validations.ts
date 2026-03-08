@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Mood } from "@prisma/client";
+import { CONTENT_MIN_LENGTH, CONTENT_MAX_LENGTH } from "@/lib/config";
 
 export const MOOD_OPTIONS = [
   { value: Mood.HAPPY, label: "Happy", emoji: "😊" },
@@ -24,8 +25,8 @@ export type ContextTag = (typeof CONTEXT_TAG_OPTIONS)[number];
 export const journalEntrySchema = z.object({
   content: z
     .string()
-    .min(50, "Please write at least 50 characters to reflect meaningfully")
-    .max(5000, "Entry too long"),
+    .min(CONTENT_MIN_LENGTH, `Please write at least ${CONTENT_MIN_LENGTH} characters to reflect meaningfully`)
+    .max(CONTENT_MAX_LENGTH, "Entry too long"),
   mood: z.nativeEnum(Mood),
   contextTags: z
     .array(z.enum(CONTEXT_TAG_OPTIONS))

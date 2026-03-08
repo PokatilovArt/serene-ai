@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { PASSWORD_MIN_LENGTH, NAME_MAX_LENGTH, BCRYPT_SALT_ROUNDS } from "@/lib/config";
 
 const registerSchema = z.object({
-  name: z.string().min(1).max(100),
+  name: z.string().min(1).max(NAME_MAX_LENGTH),
   email: z.string().email(),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: z.string().min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`),
 });
 
 export async function POST(req: NextRequest) {
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const hashedPassword = await bcrypt.hash(password, 12);
+  const hashedPassword = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
 
   const user = await db.user.create({
     data: { name, email, password: hashedPassword },

@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { OPENAI_MODEL, OPENAI_MAX_TOKENS, OPENAI_TEMPERATURE } from "@/lib/config";
 
 export const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -24,13 +25,13 @@ export async function generateVibeCheck(
   tags: string[] = []
 ): Promise<string> {
   const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: OPENAI_MODEL,
     messages: [
       { role: "system", content: buildSystemPrompt(mood, tags) },
       { role: "user", content: note },
     ],
-    max_tokens: 120,
-    temperature: 0.7,
+    max_tokens: OPENAI_MAX_TOKENS,
+    temperature: OPENAI_TEMPERATURE,
   });
 
   return response.choices[0]?.message?.content ?? "Thanks for sharing today.";
@@ -42,13 +43,13 @@ export function streamVibeCheck(
   tags: string[] = []
 ) {
   return openai.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: OPENAI_MODEL,
     messages: [
       { role: "system", content: buildSystemPrompt(mood, tags) },
       { role: "user", content: note },
     ],
-    max_tokens: 120,
-    temperature: 0.7,
+    max_tokens: OPENAI_MAX_TOKENS,
+    temperature: OPENAI_TEMPERATURE,
     stream: true,
   });
 }

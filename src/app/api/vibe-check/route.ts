@@ -6,6 +6,7 @@ import { streamVibeCheck } from "@/lib/openai";
 import { CONTEXT_TAG_OPTIONS, MOOD_OPTIONS } from "@/lib/validations";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
+import { CONTENT_MAX_LENGTH } from "@/lib/config";
 
 const vibeCheckSchema = z.object({
   mood: z.nativeEnum(Mood),
@@ -13,7 +14,7 @@ const vibeCheckSchema = z.object({
   note: z
     .string()
     .min(1, "Note is required")
-    .max(5000, "Note too long"),
+    .max(CONTENT_MAX_LENGTH, "Note too long"),
   entryId: z.string().optional(),
 });
 

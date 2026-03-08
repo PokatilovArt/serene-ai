@@ -4,13 +4,14 @@ import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { journalEntrySchema } from "@/lib/validations";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
+import { ENTRIES_DEFAULT_LIMIT, ENTRIES_MAX_LIMIT } from "@/lib/config";
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser();
   if (!user) return unauthorizedResponse();
 
   const { searchParams } = req.nextUrl;
-  const limit = Math.min(Number(searchParams.get("limit") ?? 20), 50);
+  const limit = Math.min(Number(searchParams.get("limit") ?? ENTRIES_DEFAULT_LIMIT), ENTRIES_MAX_LIMIT);
   const cursor = searchParams.get("cursor") ?? undefined;
 
   const entries = await db.journalEntry.findMany({

@@ -3,7 +3,9 @@ import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
 import { generateVibeCheck } from "@/lib/openai";
 
-export async function processVibeCheckBatch(batchSize = 5): Promise<number> {
+import { WORKER_BATCH_SIZE } from "@/lib/config";
+
+export async function processVibeCheckBatch(batchSize = WORKER_BATCH_SIZE): Promise<number> {
   const pendingEntries = await db.journalEntry.findMany({
     where: { aiResponseStatus: "PENDING" },
     orderBy: { createdAt: "asc" },
