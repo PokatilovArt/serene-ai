@@ -3,6 +3,7 @@ import { AiResponseStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { journalEntrySchema } from "@/lib/validations";
+import { shouldEmbed, generateAndStoreEmbedding } from "@/lib/embeddings";
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser();
@@ -56,6 +57,13 @@ export async function POST(req: NextRequest) {
       aiResponseStatus: AiResponseStatus.PENDING,
     },
   });
+
+  // Fire-and-forget: generate embedding for qualifying entries
+  if (shouldEmbed(content, mood)) {
+    generateAndStoreEmbedding(entry.id, content).catch((err) =>
+      console.error("Embedding generation failed:", err)
+    );
+  }
 
   return NextResponse.json(entry, { status: 201 });
 }

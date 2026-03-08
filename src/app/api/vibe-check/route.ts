@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { Mood } from "@prisma/client";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
-import { streamVibeCheck } from "@/lib/openai";
+import { streamVibeCheck, generateEmbedding } from "@/lib/openai";
+import { findSimilarEntries } from "@/lib/embeddings";
 import { CONTEXT_TAG_OPTIONS, MOOD_OPTIONS } from "@/lib/validations";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
 
@@ -69,8 +70,27 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  // Best-effort: retrieve similar past entries for context
+  let pastContext: string | undefined;
   try {
-    const stream = await streamVibeCheck(moodLabel, note, tags);
+    if (entryId) {
+      const embedding = await generateEmbedding(note);
+      const similar = await findSimilarEntries(user.id, entryId, embedding);
+      if (similar.length > 0) {
+        pastContext = similar
+          .map(
+            (e) =>
+              `[${e.mood}, ${new Date(e.createdAt).toLocaleDateString()}]: ${e.content.slice(0, 200)}`
+          )
+          .join("\n");
+      }
+    }
+  } catch (err) {
+    console.error("Context retrieval failed (proceeding without):", err);
+  }
+
+  try {
+    const stream = await streamVibeCheck(moodLabel, note, tags, pastContext);
 
     const encoder = new TextEncoder();
 

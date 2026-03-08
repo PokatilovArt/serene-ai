@@ -84,6 +84,7 @@ model JournalEntry {
   aiResponse       String?          @db.Text
   aiResponseStatus AiResponseStatus @default(PENDING)
   aiRetryCount     Int              @default(0)
+  embedding        Unsupported("vector(1536)")?
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 

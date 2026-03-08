@@ -4,14 +4,26 @@ export const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-function buildSystemPrompt(mood: string, tags: string[]): string {
+export async function generateEmbedding(text: string): Promise<number[]> {
+  const response = await openai.embeddings.create({
+    model: "text-embedding-3-small",
+    input: text,
+  });
+  return response.data[0].embedding;
+}
+
+function buildSystemPrompt(mood: string, tags: string[], pastContext?: string): string {
   const tagContext =
     tags.length > 0
       ? `\nContext tags they selected: ${tags.join(", ")}.`
       : "";
 
+  const historyContext = pastContext
+    ? `\n\nHere are some of their past journal entries for context — reference them naturally if relevant, but don't force it:\n${pastContext}`
+    : "";
+
   return `You are a supportive emotional companion helping someone reflect on their day.
-The user is feeling "${mood}".${tagContext}
+The user is feeling "${mood}".${tagContext}${historyContext}
 Respond in 1-2 sentences with an empathetic, warm tone.
 Be genuine and specific to what they shared — avoid generic platitudes.
 Never give therapy advice, diagnose, or suggest medical treatment.
@@ -39,12 +51,13 @@ export async function generateVibeCheck(
 export function streamVibeCheck(
   mood: string,
   note: string,
-  tags: string[] = []
+  tags: string[] = [],
+  pastContext?: string
 ) {
   return openai.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [
-      { role: "system", content: buildSystemPrompt(mood, tags) },
+      { role: "system", content: buildSystemPrompt(mood, tags, pastContext) },
       { role: "user", content: note },
     ],
     max_tokens: 120,
