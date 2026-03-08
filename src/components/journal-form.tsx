@@ -6,6 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MOOD_OPTIONS, CONTEXT_TAG_OPTIONS, type ContextTag } from "@/lib/validations";
 import { cn } from "@/lib/utils";
+import { CONTENT_MIN_LENGTH } from "@/lib/config";
+import { VoiceInputButton } from "@/components/voice-input-button";
 import {
   Briefcase,
   Moon,
@@ -21,8 +23,6 @@ const CONTEXT_TAG_ICONS: Record<ContextTag, React.ElementType> = {
   Fitness: Dumbbell,
   Hobbies: Palette,
 };
-
-const MIN_CHARS = 50;
 
 interface JournalFormProps {
   onSuccess: (entry: {
@@ -45,8 +45,8 @@ export function JournalForm({ onSuccess }: JournalFormProps) {
   const [touched, setTouched] = useState(false);
 
   const charCount = content.trim().length;
-  const charsRemaining = MIN_CHARS - charCount;
-  const contentValid = charCount >= MIN_CHARS;
+  const charsRemaining = CONTENT_MIN_LENGTH - charCount;
+  const contentValid = charCount >= CONTENT_MIN_LENGTH;
 
   function toggleTag(tag: ContextTag) {
     setContextTags((prev) =>
@@ -156,9 +156,16 @@ export function JournalForm({ onSuccess }: JournalFormProps) {
 
           {/* ── Reflection textarea ── */}
           <div>
-            <p className="mb-3 text-sm font-medium text-[#475569]">
-              Your reflection
-            </p>
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-medium text-[#475569]">
+                Your reflection
+              </p>
+              <VoiceInputButton
+                onTranscript={(text) =>
+                  setContent((prev) => (prev ? prev + " " + text : text))
+                }
+              />
+            </div>
             <Textarea
               placeholder="Take a moment to reflect... What happened today? How did it make you feel? What are you grateful for?"
               value={content}
@@ -184,7 +191,7 @@ export function JournalForm({ onSuccess }: JournalFormProps) {
                   <div
                     className="h-full rounded-full bg-[#8B7CF6] transition-all duration-300"
                     style={{
-                      width: `${Math.min((charCount / MIN_CHARS) * 100, 100)}%`,
+                      width: `${Math.min((charCount / CONTENT_MIN_LENGTH) * 100, 100)}%`,
                     }}
                   />
                 </div>

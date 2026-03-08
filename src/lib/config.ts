@@ -45,5 +45,8 @@ export const GIBBERISH_MIN_WORDS = envInt("GIBBERISH_MIN_WORDS", 3);
 export const GIBBERISH_MIN_LETTER_RATIO = envFloat("GIBBERISH_MIN_LETTER_RATIO", 0.4);
 export const GIBBERISH_MAX_REPEAT = envInt("GIBBERISH_MAX_REPEAT", 5);
 
+// ── Whisper ──
+export const WHISPER_MODEL = envStr("WHISPER_MODEL", "whisper-1");
+
 // ── AI response limits ──
 export const AI_RESPONSE_MAX_LENGTH = envInt("AI_RESPONSE_MAX_LENGTH", 2000);
