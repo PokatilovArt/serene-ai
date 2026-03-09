@@ -49,5 +49,8 @@ export const GIBBERISH_MAX_REPEAT = envInt("GIBBERISH_MAX_REPEAT", 5);
 // ── Redis ──
 export const REDIS_URL = envStr("REDIS_URL", "redis://localhost:6379");
 
+// ── Streaming concurrency ──
+export const MAX_ACTIVE_STREAMS = envInt("MAX_ACTIVE_STREAMS", 5);
+
 // ── AI response limits ──
 export const AI_RESPONSE_MAX_LENGTH = envInt("AI_RESPONSE_MAX_LENGTH", 2000);
