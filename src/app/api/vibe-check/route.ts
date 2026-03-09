@@ -7,6 +7,8 @@ import { CONTEXT_TAG_OPTIONS, MOOD_OPTIONS } from "@/lib/validations";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
 import { CONTENT_MAX_LENGTH } from "@/lib/config";
+import { db } from "@/lib/db";
+import { enqueueAiJob } from "@/lib/queue/ai-queue";
 
 const vibeCheckSchema = z.object({
   mood: z.nativeEnum(Mood),
@@ -17,6 +19,18 @@ const vibeCheckSchema = z.object({
     .max(CONTENT_MAX_LENGTH, "Note too long"),
   entryId: z.string().optional(),
 });
+
+function sseHeaders() {
+  return {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+  };
+}
+
+function sseEvent(data: Record<string, unknown>): string {
+  return `data: ${JSON.stringify(data)}\n\n`;
+}
 
 export async function POST(req: NextRequest) {
   const user = await getAuthenticatedUser();
@@ -47,60 +61,57 @@ export async function POST(req: NextRequest) {
 
   // Gibberish guardrail: skip AI for low-quality input
   if (isLikelyGibberish(note)) {
+    // Persist to DB if we have an entryId
+    if (entryId) {
+      await db.journalEntry.update({
+        where: { id: entryId, userId: user.id },
+        data: {
+          aiResponse: LOW_QUALITY_RESPONSE,
+          aiResponseStatus: "SKIPPED_LOW_QUALITY",
+        },
+      }).catch(console.error);
+    }
+
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       start(controller) {
-        controller.enqueue(
-          encoder.encode(`data: ${JSON.stringify({ token: LOW_QUALITY_RESPONSE })}\n\n`)
-        );
-        controller.enqueue(
-          encoder.encode(
-            `data: ${JSON.stringify({ done: true, entryId: entryId ?? null, skippedLowQuality: true })}\n\n`
-          )
-        );
+        controller.enqueue(encoder.encode(sseEvent({ token: LOW_QUALITY_RESPONSE })));
+        controller.enqueue(encoder.encode(sseEvent({ done: true, entryId: entryId ?? null, skippedLowQuality: true })));
         controller.close();
       },
     });
 
-    return new Response(readable, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-      },
-    });
+    return new Response(readable, { headers: sseHeaders() });
   }
 
   // Safety guardrail: bypass AI for crisis language
   if (containsCrisisLanguage(note)) {
+    if (entryId) {
+      await db.journalEntry.update({
+        where: { id: entryId, userId: user.id },
+        data: {
+          aiResponse: CRISIS_RESPONSE,
+          aiResponseStatus: "COMPLETED",
+        },
+      }).catch(console.error);
+    }
+
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       start(controller) {
-        controller.enqueue(
-          encoder.encode(`data: ${JSON.stringify({ token: CRISIS_RESPONSE })}\n\n`)
-        );
-        controller.enqueue(
-          encoder.encode(
-            `data: ${JSON.stringify({ done: true, entryId: entryId ?? null, crisis: true })}\n\n`
-          )
-        );
+        controller.enqueue(encoder.encode(sseEvent({ token: CRISIS_RESPONSE })));
+        controller.enqueue(encoder.encode(sseEvent({ done: true, entryId: entryId ?? null, crisis: true })));
         controller.close();
       },
     });
 
-    return new Response(readable, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-      },
-    });
+    return new Response(readable, { headers: sseHeaders() });
   }
 
   try {
     const stream = await streamVibeCheck(moodLabel, note, tags);
-
     const encoder = new TextEncoder();
+    let fullText = "";
 
     const readable = new ReadableStream({
       async start(controller) {
@@ -108,40 +119,66 @@ export async function POST(req: NextRequest) {
           for await (const chunk of stream) {
             const token = chunk.choices[0]?.delta?.content;
             if (token) {
-              controller.enqueue(
-                encoder.encode(`data: ${JSON.stringify({ token })}\n\n`)
-              );
+              fullText += token;
+              controller.enqueue(encoder.encode(sseEvent({ token })));
             }
           }
 
-          // Send done event with optional entryId for DB persistence
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ done: true, entryId: entryId ?? null })}\n\n`
-            )
-          );
+          // Persist to DB server-side
+          if (entryId && fullText) {
+            await db.journalEntry.update({
+              where: { id: entryId, userId: user.id },
+              data: {
+                aiResponse: fullText,
+                aiResponseStatus: "COMPLETED",
+              },
+            });
+          }
+
+          controller.enqueue(encoder.encode(sseEvent({ done: true, entryId: entryId ?? null })));
           controller.close();
         } catch (err) {
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ error: "Stream interrupted" })}\n\n`
-            )
-          );
-          controller.close();
           console.error("Vibe check stream error:", err);
+
+          // Enqueue for Redis worker fallback
+          if (entryId) {
+            try {
+              await enqueueAiJob(entryId);
+              await db.journalEntry.update({
+                where: { id: entryId, userId: user.id },
+                data: { aiResponseStatus: "PENDING" },
+              });
+              controller.enqueue(encoder.encode(sseEvent({ error: "Stream interrupted", queued: true })));
+            } catch (queueErr) {
+              console.error("Failed to enqueue AI job:", queueErr);
+              controller.enqueue(encoder.encode(sseEvent({ error: "Stream interrupted" })));
+            }
+          } else {
+            controller.enqueue(encoder.encode(sseEvent({ error: "Stream interrupted" })));
+          }
+          controller.close();
         }
       },
     });
 
-    return new Response(readable, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-      },
-    });
+    return new Response(readable, { headers: sseHeaders() });
   } catch (err) {
     console.error("Vibe check generation failed:", err);
+
+    // Enqueue for Redis worker fallback
+    if (entryId) {
+      try {
+        await enqueueAiJob(entryId);
+        await db.journalEntry.update({
+          where: { id: entryId, userId: user.id },
+          data: { aiResponseStatus: "PENDING" },
+        });
+        return NextResponse.json({ error: "AI temporarily unavailable", queued: true }, { status: 503 });
+      } catch (queueErr) {
+        console.error("Failed to enqueue AI job:", queueErr);
+      }
+    }
+
     return NextResponse.json(
       { error: "Failed to generate vibe check. Please try again." },
       { status: 502 }

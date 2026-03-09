@@ -31,6 +31,7 @@ export const OPENAI_TEMPERATURE = envFloat("OPENAI_TEMPERATURE", 0.7);
 
 // ── Worker ──
 export const WORKER_BATCH_SIZE = envInt("WORKER_BATCH_SIZE", 5);
+export const WORKER_POLL_INTERVAL = envInt("WORKER_POLL_INTERVAL", 10_000);
 
 // ── Pagination ──
 export const ENTRIES_DEFAULT_LIMIT = envInt("ENTRIES_DEFAULT_LIMIT", 20);
@@ -44,6 +45,9 @@ export const WEEKLY_STATS_DAYS = envInt("WEEKLY_STATS_DAYS", 7);
 export const GIBBERISH_MIN_WORDS = envInt("GIBBERISH_MIN_WORDS", 3);
 export const GIBBERISH_MIN_LETTER_RATIO = envFloat("GIBBERISH_MIN_LETTER_RATIO", 0.4);
 export const GIBBERISH_MAX_REPEAT = envInt("GIBBERISH_MAX_REPEAT", 5);
+
+// ── Redis ──
+export const REDIS_URL = envStr("REDIS_URL", "redis://localhost:6379");
 
 // ── AI response limits ──
 export const AI_RESPONSE_MAX_LENGTH = envInt("AI_RESPONSE_MAX_LENGTH", 2000);

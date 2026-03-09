@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { JournalForm } from "@/components/journal-form";
 import { JournalTimeline } from "@/components/journal-timeline";
 import { useVibeCheckStream } from "@/hooks/use-vibe-check-stream";
 import type { JournalEntry } from "@/components/journal-entry-card";
 
+const POLL_INTERVAL = 10_000; // 10 seconds
+
 export default function JournalPage() {
   const router = useRouter();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [streamingEntryId, setStreamingEntryId] = useState<string | null>(null);
-
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const vibeCheck = useVibeCheckStream();
 
   const fetchEntries = useCallback(async () => {
@@ -24,34 +26,51 @@ export default function JournalPage() {
     setLoading(false);
   }, []);
 
+  // Check if any entries are waiting for AI processing (including queued fallback)
+  const hasPending = entries.some(
+    (e) => e.aiResponseStatus === "PENDING" || e.aiResponseStatus === "IN_PROGRESS"
+  ) || vibeCheck.queued;
+
+  // Poll for updates when entries are pending
+  useEffect(() => {
+    if (hasPending) {
+      pollRef.current = setInterval(fetchEntries, POLL_INTERVAL);
+    }
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [hasPending, fetchEntries]);
+
   useEffect(() => {
     fetchEntries();
   }, [fetchEntries]);
 
+  // When streaming completes, update the entry in local state
+  useEffect(() => {
+    if (streamingEntryId && !vibeCheck.isStreaming && vibeCheck.text && !vibeCheck.error && !vibeCheck.queued) {
+      setEntries((prev) =>
+        prev.map((e) =>
+          e.id === streamingEntryId
+            ? { ...e, aiResponse: vibeCheck.text, aiResponseStatus: "COMPLETED" }
+            : e
+        )
+      );
+      setStreamingEntryId(null);
+      vibeCheck.reset();
+    }
+  }, [streamingEntryId, vibeCheck.isStreaming, vibeCheck.text, vibeCheck.error, vibeCheck.queued, vibeCheck.reset]);
+
   async function handleNewEntry(entry: JournalEntry) {
     setEntries((prev) => [entry, ...prev]);
-    setStreamingEntryId(entry.id);
 
-    // Start streaming the vibe check
-    const fullText = await vibeCheck.start({
+    // Start streaming vibe check immediately
+    setStreamingEntryId(entry.id);
+    vibeCheck.start({
       mood: entry.mood,
       tags: entry.contextTags,
       note: entry.content,
       entryId: entry.id,
     });
-
-    // Update the entry in local state with the completed response
-    if (fullText) {
-      setEntries((prev) =>
-        prev.map((e) =>
-          e.id === entry.id
-            ? { ...e, aiResponse: fullText, aiResponseStatus: "COMPLETED" }
-            : e
-        )
-      );
-    }
-
-    setStreamingEntryId(null);
   }
 
   async function handleDelete(id: string) {
@@ -84,11 +103,7 @@ export default function JournalPage() {
           onDelete={handleDelete}
           onEdit={handleEdit}
           streamingEntryId={streamingEntryId}
-          streamingVibeCheck={
-            streamingEntryId
-              ? { text: vibeCheck.text, isStreaming: vibeCheck.isStreaming }
-              : null
-          }
+          streamingVibeCheck={vibeCheck.isStreaming ? vibeCheck.text : undefined}
         />
       )}
     </div>

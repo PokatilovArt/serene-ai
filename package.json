@@ -11,6 +11,7 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
+    "worker": "npx tsx src/workers/start-worker.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -26,9 +27,11 @@
     "@radix-ui/react-tabs": "^1.1.2",
     "@radix-ui/react-toast": "^1.2.4",
     "bcryptjs": "^2.4.3",
+    "bullmq": "^5.70.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^12.35.1",
+    "ioredis": "^5.10.0",
     "lucide-react": "^0.469.0",
     "next": "^15.1.4",
     "next-auth": "^5.0.0-beta.25",
