@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
   const slotAcquired = await acquireStreamSlot(MAX_ACTIVE_STREAMS).catch(() => false);
 
   if (!slotAcquired) {
-    // At capacity — fall back to Redis queue
+    // At capacity — fall back to Redis queue, respond via SSE so client handles it seamlessly
     if (entryId) {
       try {
         await enqueueAiJob(entryId);
@@ -121,15 +121,19 @@ export async function POST(req: NextRequest) {
           where: { id: entryId, userId: user.id },
           data: { aiResponseStatus: "PENDING" },
         });
-        return NextResponse.json({ error: "AI busy, queued for processing", queued: true }, { status: 503 });
       } catch (queueErr) {
         console.error("Failed to enqueue AI job:", queueErr);
       }
     }
-    return NextResponse.json(
-      { error: "AI busy. Please try again shortly." },
-      { status: 503 }
-    );
+
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(sseEvent({ queued: true, entryId: entryId ?? null })));
+        controller.close();
+      },
+    });
+    return new Response(readable, { headers: sseHeaders() });
   }
 
   try {

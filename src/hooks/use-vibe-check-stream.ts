@@ -46,10 +46,6 @@ export function useVibeCheckStream() {
 
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          if (data.queued) {
-            setState((prev) => ({ ...prev, isStreaming: false, queued: true }));
-            return fullText;
-          }
           throw new Error(
             typeof data.error === "string"
               ? data.error
@@ -84,11 +80,13 @@ export function useVibeCheckStream() {
               continue;
             }
 
+            // Queued for background processing (capacity limit or stream failure)
+            if (event.queued) {
+              setState((prev) => ({ ...prev, isStreaming: false, queued: true }));
+              return fullText;
+            }
+
             if (event.error) {
-              if (event.queued) {
-                setState((prev) => ({ ...prev, isStreaming: false, queued: true }));
-                return fullText;
-              }
               throw new Error(event.error);
             }
 

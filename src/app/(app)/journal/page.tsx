@@ -60,6 +60,17 @@ export default function JournalPage() {
     }
   }, [streamingEntryId, vibeCheck.isStreaming, vibeCheck.text, vibeCheck.error, vibeCheck.queued, vibeCheck.reset]);
 
+  // When polling detects a queued entry is now completed, clear queued state
+  useEffect(() => {
+    if (streamingEntryId && vibeCheck.queued) {
+      const entry = entries.find((e) => e.id === streamingEntryId);
+      if (entry && entry.aiResponseStatus === "COMPLETED" && entry.aiResponse) {
+        setStreamingEntryId(null);
+        vibeCheck.reset();
+      }
+    }
+  }, [entries, streamingEntryId, vibeCheck.queued, vibeCheck.reset]);
+
   async function handleNewEntry(entry: JournalEntry) {
     setEntries((prev) => [entry, ...prev]);
 
@@ -104,6 +115,7 @@ export default function JournalPage() {
           onEdit={handleEdit}
           streamingEntryId={streamingEntryId}
           streamingVibeCheck={vibeCheck.isStreaming ? vibeCheck.text : undefined}
+          queuedEntryId={vibeCheck.queued ? streamingEntryId : null}
         />
       )}
     </div>

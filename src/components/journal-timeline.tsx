@@ -10,6 +10,7 @@ interface JournalTimelineProps {
   onEdit: (id: string) => void;
   streamingEntryId?: string | null;
   streamingVibeCheck?: string;
+  queuedEntryId?: string | null;
 }
 
 interface DateGroup {
@@ -59,6 +60,7 @@ export function JournalTimeline({
   onEdit,
   streamingEntryId,
   streamingVibeCheck,
+  queuedEntryId,
 }: JournalTimelineProps) {
   const groups = useMemo(() => groupByDate(entries), [entries]);
 
@@ -115,6 +117,7 @@ export function JournalTimeline({
                   onEdit={onEdit}
                   isStreaming={entry.id === streamingEntryId}
                   streamingText={entry.id === streamingEntryId ? streamingVibeCheck : undefined}
+                  isQueued={entry.id === queuedEntryId}
                 />
               </div>
             ))}

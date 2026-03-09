@@ -34,9 +34,10 @@ interface Props {
   onEdit: (id: string) => void;
   isStreaming?: boolean;
   streamingText?: string;
+  isQueued?: boolean;
 }
 
-export function JournalEntryCard({ entry, onDelete, onEdit, isStreaming, streamingText }: Props) {
+export function JournalEntryCard({ entry, onDelete, onEdit, isStreaming, streamingText, isQueued }: Props) {
   const moodOption = MOOD_OPTIONS.find((m) => m.value === entry.mood);
   const colors = MOOD_COLORS[entry.mood] ?? FALLBACK_MOOD_COLOR;
 
@@ -149,12 +150,18 @@ export function JournalEntryCard({ entry, onDelete, onEdit, isStreaming, streami
           </div>
         )}
 
-        {/* ── AI vibe check: pending / in progress ── */}
-        {(entry.aiResponseStatus === "PENDING" ||
-          entry.aiResponseStatus === "IN_PROGRESS") && (
+        {/* ── AI vibe check: queued / pending / in progress ── */}
+        {!isStreaming &&
+          (isQueued ||
+            entry.aiResponseStatus === "PENDING" ||
+            entry.aiResponseStatus === "IN_PROGRESS") && (
           <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-[#F8FAFC] p-3.5">
             <Sparkles className="h-4 w-4 shrink-0 animate-pulse text-[#8B7CF6]" />
-            <p className="text-sm text-[#94A3B8]">Generating vibe check...</p>
+            <p className="text-sm text-[#94A3B8]">
+              {isQueued
+                ? "Your vibe check is taking a bit longer than usual..."
+                : "Generating vibe check..."}
+            </p>
           </div>
         )}
 
