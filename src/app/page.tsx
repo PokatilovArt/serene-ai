@@ -31,6 +31,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AuthModalProvider, useAuthModal } from "@/components/auth-modal-provider";
 
 /* ─────────────────────── animation helpers ─────────────────────── */
 
@@ -198,6 +199,16 @@ function VibeCheckDemo() {
 
 export default function LandingPage() {
   return (
+    <AuthModalProvider>
+      <LandingPageContent />
+    </AuthModalProvider>
+  );
+}
+
+function LandingPageContent() {
+  const { openAuthModal } = useAuthModal();
+
+  return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased">
       {/* ── nav ── */}
       <header className="sticky top-0 z-50 border-b border-white/60 bg-white/70 backdrop-blur-lg">
@@ -215,15 +226,15 @@ export default function LandingPage() {
             <a href="#pricing" className="hover:text-[#0F172A]">Pricing</a>
           </nav>
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/login">Sign In</Link>
+            <Button variant="ghost" size="sm" onClick={() => openAuthModal("login")}>
+              Sign In
             </Button>
             <Button
               size="sm"
-              asChild
               className="rounded-full bg-[#8B7CF6] hover:bg-[#7A6AE5]"
+              onClick={() => openAuthModal("register")}
             >
-              <Link href="/register">Get Started</Link>
+              Get Started
             </Button>
           </div>
         </div>
@@ -276,10 +287,10 @@ export default function LandingPage() {
           >
             <Button
               size="lg"
-              asChild
               className="rounded-full bg-[#8B7CF6] px-8 text-base shadow-lg shadow-[#8B7CF6]/25 hover:bg-[#7A6AE5]"
+              onClick={() => openAuthModal("register")}
             >
-              <Link href="/register">Start Journaling</Link>
+              Start Journaling
             </Button>
             <Button
               size="lg"
@@ -543,7 +554,7 @@ export default function LandingPage() {
                 "7 day history",
               ]}
               cta="Start Free"
-              href="/register"
+              onClick={() => openAuthModal("register")}
             />
           </motion.div>
 
@@ -562,7 +573,7 @@ export default function LandingPage() {
                 "Smart prompts",
               ]}
               cta="Upgrade to Pro"
-              href="/register"
+              onClick={() => openAuthModal("register")}
             />
           </motion.div>
 
@@ -580,7 +591,7 @@ export default function LandingPage() {
                 "Early feature access",
               ]}
               cta="Get Yearly Plan"
-              href="/register"
+              onClick={() => openAuthModal("register")}
             />
           </motion.div>
         </div>
@@ -611,10 +622,10 @@ export default function LandingPage() {
           <motion.div variants={fadeUp} className="mt-8">
             <Button
               size="lg"
-              asChild
               className="rounded-full bg-[#8B7CF6] px-10 text-base shadow-lg shadow-[#8B7CF6]/25 hover:bg-[#7A6AE5]"
+              onClick={() => openAuthModal("register")}
             >
-              <Link href="/register">Start Journaling</Link>
+              Start Journaling
             </Button>
           </motion.div>
         </div>
@@ -669,7 +680,7 @@ function PricingCard({
   period,
   features,
   cta,
-  href,
+  onClick,
   highlighted = false,
 }: {
   title: string;
@@ -677,7 +688,7 @@ function PricingCard({
   period: string;
   features: string[];
   cta: string;
-  href: string;
+  onClick: () => void;
   highlighted?: boolean;
 }) {
   return (
@@ -707,14 +718,14 @@ function PricingCard({
           ))}
         </ul>
         <Button
-          asChild
+          onClick={onClick}
           className={`w-full rounded-full ${
             highlighted
               ? "bg-[#8B7CF6] hover:bg-[#7A6AE5]"
               : "bg-[#0F172A] hover:bg-[#1E293B]"
           }`}
         >
-          <Link href={href}>{cta}</Link>
+          {cta}
         </Button>
       </CardContent>
     </Card>
