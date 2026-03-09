@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <path d="M16 2C16 2 30 12 30 20C30 27.732 23.732 30 16 30C8.268 30 2 27.732 2 20C2 12 16 2 16 2Z" fill="url(#fav-grad)"/>
+  <path d="M16 8C16 8 10 16 10 20C10 23.314 12.686 26 16 26" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="16" cy="13" r="1.5" fill="white" opacity="0.5"/>
+  <defs>
+    <linearGradient id="fav-grad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="50%" stop-color="#8B7CF6"/>
+      <stop offset="100%" stop-color="#7DA8F7"/>
+    </linearGradient>
+  </defs>
+</svg>
