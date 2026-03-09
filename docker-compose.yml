@@ -30,10 +30,27 @@ services:
       retries: 5
 
   app:
-    build: .
+    build:
+      context: .
+      target: runner
     restart: unless-stopped
     ports:
       - "3000:3000"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://serene:serene@db:5432/serene?schema=public
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      target: worker
+    restart: unless-stopped
     env_file: .env
     environment:
       DATABASE_URL: postgresql://serene:serene@db:5432/serene?schema=public
