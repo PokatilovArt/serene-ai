@@ -553,7 +553,7 @@ export default function LandingPage() {
               title="Pro"
               price="$10"
               period="/ month"
-              popular
+              highlighted
               features={[
                 "Unlimited journaling",
                 "Unlimited AI reflections",
@@ -572,6 +572,7 @@ export default function LandingPage() {
               title="Yearly"
               price="$69"
               period="/ year"
+              highlighted
               features={[
                 "Everything in Pro",
                 "Save 40%",
@@ -669,7 +670,7 @@ function PricingCard({
   features,
   cta,
   href,
-  popular = false,
+  highlighted = false,
 }: {
   title: string;
   price: string;
@@ -677,21 +678,16 @@ function PricingCard({
   features: string[];
   cta: string;
   href: string;
-  popular?: boolean;
+  highlighted?: boolean;
 }) {
   return (
     <Card
       className={`relative h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
-        popular
+        highlighted
           ? "border-[#8B7CF6] shadow-md ring-1 ring-[#8B7CF6]/20"
           : "border-transparent shadow-sm"
       }`}
     >
-      {popular && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#8B7CF6] px-4 py-0.5 text-xs font-medium text-white">
-          Most Popular
-        </span>
-      )}
       <CardHeader className="pb-4">
         <CardTitle className="text-lg">{title}</CardTitle>
         <div className="mt-2 flex items-baseline gap-1">
@@ -713,7 +709,7 @@ function PricingCard({
         <Button
           asChild
           className={`w-full rounded-full ${
-            popular
+            highlighted
               ? "bg-[#8B7CF6] hover:bg-[#7A6AE5]"
               : "bg-[#0F172A] hover:bg-[#1E293B]"
           }`}
