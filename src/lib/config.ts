@@ -52,5 +52,13 @@ export const REDIS_URL = envStr("REDIS_URL", "redis://localhost:6379");
 // ── Streaming concurrency ──
 export const MAX_ACTIVE_STREAMS = envInt("MAX_ACTIVE_STREAMS", 5);
 
+// ── Rate limiting ──
+export const RATE_LIMIT_ENTRIES_PER_HOUR = envInt("RATE_LIMIT_ENTRIES_PER_HOUR", 20);
+export const RATE_LIMIT_VIBECHECK_PER_HOUR = envInt("RATE_LIMIT_VIBECHECK_PER_HOUR", 30);
+export const RATE_LIMIT_REGISTER_PER_HOUR = envInt("RATE_LIMIT_REGISTER_PER_HOUR", 5);
+
+// ── Stream timeout ──
+export const STREAM_TIMEOUT_MS = envInt("STREAM_TIMEOUT_MS", 300_000); // 5 minutes
+
 // ── AI response limits ──
 export const AI_RESPONSE_MAX_LENGTH = envInt("AI_RESPONSE_MAX_LENGTH", 2000);

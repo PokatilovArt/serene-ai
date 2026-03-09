@@ -6,7 +6,8 @@ import { streamVibeCheck } from "@/lib/openai";
 import { CONTEXT_TAG_OPTIONS, MOOD_OPTIONS } from "@/lib/validations";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
-import { CONTENT_MAX_LENGTH, MAX_ACTIVE_STREAMS } from "@/lib/config";
+import { CONTENT_MAX_LENGTH, MAX_ACTIVE_STREAMS, RATE_LIMIT_VIBECHECK_PER_HOUR, STREAM_TIMEOUT_MS } from "@/lib/config";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { enqueueAiJob } from "@/lib/queue/ai-queue";
 import { acquireStreamSlot, releaseStreamSlot, acquireEntryLock, releaseEntryLock } from "@/lib/redis";
@@ -36,6 +37,13 @@ function sseEvent(data: Record<string, unknown>): string {
 export async function POST(req: NextRequest) {
   const user = await getAuthenticatedUser();
   if (!user) return unauthorizedResponse();
+
+  const { allowed, resetInSeconds } = await checkRateLimit(user.id, {
+    prefix: "rl:vibecheck",
+    limit: RATE_LIMIT_VIBECHECK_PER_HOUR,
+    windowSeconds: 3600,
+  });
+  if (!allowed) return rateLimitResponse(resetInSeconds);
 
   let body: unknown;
   try {
@@ -160,6 +168,26 @@ export async function POST(req: NextRequest) {
 
     const readable = new ReadableStream({
       async start(controller) {
+        const timeout = setTimeout(async () => {
+          await releaseStreamSlot();
+          if (entryId) await releaseEntryLock(entryId);
+          if (entryId) {
+            try {
+              await enqueueAiJob(entryId);
+              await db.journalEntry.update({
+                where: { id: entryId, userId: user.id },
+                data: { aiResponseStatus: "PENDING" },
+              });
+              controller.enqueue(encoder.encode(sseEvent({ error: "Stream timed out", queued: true })));
+            } catch {
+              controller.enqueue(encoder.encode(sseEvent({ error: "Stream timed out" })));
+            }
+          } else {
+            controller.enqueue(encoder.encode(sseEvent({ error: "Stream timed out" })));
+          }
+          controller.close();
+        }, STREAM_TIMEOUT_MS);
+
         try {
           for await (const chunk of stream) {
             const token = chunk.choices[0]?.delta?.content;
@@ -168,6 +196,7 @@ export async function POST(req: NextRequest) {
               controller.enqueue(encoder.encode(sseEvent({ token })));
             }
           }
+          clearTimeout(timeout);
 
           await releaseStreamSlot();
           if (entryId) await releaseEntryLock(entryId);
@@ -186,6 +215,7 @@ export async function POST(req: NextRequest) {
           controller.enqueue(encoder.encode(sseEvent({ done: true, entryId: entryId ?? null })));
           controller.close();
         } catch (err) {
+          clearTimeout(timeout);
           await releaseStreamSlot();
           if (entryId) await releaseEntryLock(entryId);
           console.error("Vibe check stream error:", err);

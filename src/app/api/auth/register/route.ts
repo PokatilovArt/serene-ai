@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { PASSWORD_MIN_LENGTH, NAME_MAX_LENGTH, BCRYPT_SALT_ROUNDS } from "@/lib/config";
+import { PASSWORD_MIN_LENGTH, NAME_MAX_LENGTH, BCRYPT_SALT_ROUNDS, RATE_LIMIT_REGISTER_PER_HOUR } from "@/lib/config";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
   name: z.string().min(1).max(NAME_MAX_LENGTH),
@@ -11,6 +12,14 @@ const registerSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { allowed, resetInSeconds } = await checkRateLimit(ip, {
+    prefix: "rl:register",
+    limit: RATE_LIMIT_REGISTER_PER_HOUR,
+    windowSeconds: 3600,
+  });
+  if (!allowed) return rateLimitResponse(resetInSeconds);
+
   const body = await req.json();
   const parsed = registerSchema.safeParse(body);
 

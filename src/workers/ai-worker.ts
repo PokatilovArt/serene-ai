@@ -12,8 +12,12 @@ interface AiJobData {
 async function handleAiJob(job: Job<AiJobData>) {
   const { entryId } = job.data;
 
-  const entry = await db.journalEntry.findUnique({ where: { id: entryId } });
+  const entry = await db.journalEntry.findUnique({
+    where: { id: entryId },
+    select: { id: true, userId: true, content: true, mood: true, contextTags: true, aiResponseStatus: true },
+  });
   if (!entry) throw new Error(`Entry ${entryId} not found`);
+  if (!entry.userId) throw new Error(`Entry ${entryId} has no owner`);
 
   // Skip if already completed
   if (entry.aiResponseStatus === "COMPLETED") return;
