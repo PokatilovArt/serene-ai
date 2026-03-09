@@ -693,7 +693,7 @@ function PricingCard({
 }) {
   return (
     <Card
-      className={`relative h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
+      className={`relative flex h-full flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
         highlighted
           ? "border-[#8B7CF6] shadow-md ring-1 ring-[#8B7CF6]/20"
           : "border-transparent shadow-sm"
@@ -708,7 +708,7 @@ function PricingCard({
           )}
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+      <CardContent className="flex flex-1 flex-col gap-6">
         <ul className="space-y-3">
           {features.map((f) => (
             <li key={f} className="flex items-start gap-2 text-sm text-[#475569]">
@@ -717,6 +717,7 @@ function PricingCard({
             </li>
           ))}
         </ul>
+        <div className="mt-auto" />
         <Button
           onClick={onClick}
           className={`w-full rounded-full ${
