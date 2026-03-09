@@ -23,6 +23,7 @@ import {
   Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SereneMark } from "@/components/serene-logo";
 import {
   Card,
   CardContent,
@@ -203,8 +204,9 @@ export default function LandingPage() {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Link
             href="/"
-            className="text-lg font-semibold tracking-tight text-[#8B7CF6]"
+            className="flex items-center gap-2 text-lg font-semibold tracking-tight text-[#8B7CF6]"
           >
+            <SereneMark className="h-7 w-7" />
             Serene
           </Link>
           <nav className="hidden items-center gap-6 text-sm text-[#475569] md:flex">
@@ -621,7 +623,10 @@ export default function LandingPage() {
       <footer className="border-t border-[#E2E8F0] bg-white py-12">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-3">
           <div>
-            <p className="text-lg font-semibold text-[#8B7CF6]">Serene</p>
+            <p className="flex items-center gap-2 text-lg font-semibold text-[#8B7CF6]">
+              <SereneMark className="h-6 w-6" />
+              Serene
+            </p>
             <p className="mt-2 text-sm leading-relaxed text-[#64748B]">
               A calmer way to understand yourself.
             </p>

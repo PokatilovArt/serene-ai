@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   title: "Serene — AI Mental Wellness Journal",
   description:
     "A private mental wellness journal with AI-powered supportive insights.",
+  icons: {
+    icon: "/brand/favicon.svg",
+    apple: "/brand/app-icon.svg",
+  },
 };
 
 export default function RootLayout({
