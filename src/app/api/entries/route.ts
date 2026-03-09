@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { journalEntrySchema } from "@/lib/validations";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
-import { ENTRIES_DEFAULT_LIMIT, ENTRIES_MAX_LIMIT, RATE_LIMIT_ENTRIES_PER_HOUR } from "@/lib/config";
+import { ENTRIES_DEFAULT_LIMIT, ENTRIES_MAX_LIMIT, RATE_LIMIT_ENTRIES_PER_HOUR, RATE_LIMIT_WINDOW_SECONDS } from "@/lib/config";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { z } from "zod";
 
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   const { allowed, resetInSeconds } = await checkRateLimit(user.id, {
     prefix: "rl:entries",
     limit: RATE_LIMIT_ENTRIES_PER_HOUR,
-    windowSeconds: 3600,
+    windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
   });
   if (!allowed) return rateLimitResponse(resetInSeconds);
 

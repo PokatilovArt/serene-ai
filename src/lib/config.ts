@@ -52,9 +52,18 @@ export const MAX_ACTIVE_STREAMS = envInt("MAX_ACTIVE_STREAMS", 5);
 export const RATE_LIMIT_ENTRIES_PER_HOUR = envInt("RATE_LIMIT_ENTRIES_PER_HOUR", 20);
 export const RATE_LIMIT_VIBECHECK_PER_HOUR = envInt("RATE_LIMIT_VIBECHECK_PER_HOUR", 30);
 export const RATE_LIMIT_REGISTER_PER_HOUR = envInt("RATE_LIMIT_REGISTER_PER_HOUR", 5);
+export const RATE_LIMIT_WINDOW_SECONDS = envInt("RATE_LIMIT_WINDOW_SECONDS", 3600);
 
 // ── Stream timeout ──
 export const STREAM_TIMEOUT_MS = envInt("STREAM_TIMEOUT_MS", 300_000); // 5 minutes
 
 // ── AI response limits ──
 export const AI_RESPONSE_MAX_LENGTH = envInt("AI_RESPONSE_MAX_LENGTH", 2000);
+
+// ── Worker / Queue ──
+export const WORKER_CONCURRENCY = envInt("WORKER_CONCURRENCY", 5);
+export const QUEUE_JOB_ATTEMPTS = envInt("QUEUE_JOB_ATTEMPTS", 3);
+export const QUEUE_BACKOFF_DELAY_MS = envInt("QUEUE_BACKOFF_DELAY_MS", 3000);
+
+// ── Entry lock ──
+export const ENTRY_LOCK_TTL_SECONDS = envInt("ENTRY_LOCK_TTL_SECONDS", 60);

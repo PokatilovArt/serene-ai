@@ -6,7 +6,7 @@ import { streamVibeCheck } from "@/lib/openai";
 import { CONTEXT_TAG_OPTIONS, MOOD_OPTIONS } from "@/lib/validations";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
-import { CONTENT_MAX_LENGTH, MAX_ACTIVE_STREAMS, RATE_LIMIT_VIBECHECK_PER_HOUR, STREAM_TIMEOUT_MS } from "@/lib/config";
+import { CONTENT_MAX_LENGTH, MAX_ACTIVE_STREAMS, RATE_LIMIT_VIBECHECK_PER_HOUR, RATE_LIMIT_WINDOW_SECONDS, STREAM_TIMEOUT_MS } from "@/lib/config";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { enqueueAiJob } from "@/lib/queue/ai-queue";
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   const { allowed, resetInSeconds } = await checkRateLimit(user.id, {
     prefix: "rl:vibecheck",
     limit: RATE_LIMIT_VIBECHECK_PER_HOUR,
-    windowSeconds: 3600,
+    windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
   });
   if (!allowed) return rateLimitResponse(resetInSeconds);
 

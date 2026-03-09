@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
 import { generateVibeCheck } from "@/lib/openai";
+import { WORKER_CONCURRENCY } from "@/lib/config";
 
 interface AiJobData {
   entryId: string;
@@ -70,7 +71,7 @@ export const aiWorker = new Worker<AiJobData>(
   handleAiJob,
   {
     connection: bullmqConnection,
-    concurrency: 5,
+    concurrency: WORKER_CONCURRENCY,
   }
 );
 

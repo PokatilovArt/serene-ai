@@ -1,5 +1,5 @@
 import IORedis from "ioredis";
-import { REDIS_URL } from "@/lib/config";
+import { REDIS_URL, ENTRY_LOCK_TTL_SECONDS } from "@/lib/config";
 
 const globalForRedis = globalThis as unknown as {
   redis: IORedis | undefined;
@@ -33,10 +33,9 @@ export async function releaseStreamSlot(): Promise<void> {
 // ── Per-entry processing lock ──
 
 const LOCK_PREFIX = "ai:lock:";
-const LOCK_TTL = 60; // seconds
 
 export async function acquireEntryLock(entryId: string): Promise<boolean> {
-  const result = await redis.set(`${LOCK_PREFIX}${entryId}`, "1", "EX", LOCK_TTL, "NX");
+  const result = await redis.set(`${LOCK_PREFIX}${entryId}`, "1", "EX", ENTRY_LOCK_TTL_SECONDS, "NX");
   return result === "OK";
 }
 

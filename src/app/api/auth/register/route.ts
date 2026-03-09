@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { PASSWORD_MIN_LENGTH, NAME_MAX_LENGTH, BCRYPT_SALT_ROUNDS, RATE_LIMIT_REGISTER_PER_HOUR } from "@/lib/config";
+import { PASSWORD_MIN_LENGTH, NAME_MAX_LENGTH, BCRYPT_SALT_ROUNDS, RATE_LIMIT_REGISTER_PER_HOUR, RATE_LIMIT_WINDOW_SECONDS } from "@/lib/config";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   const { allowed, resetInSeconds } = await checkRateLimit(ip, {
     prefix: "rl:register",
     limit: RATE_LIMIT_REGISTER_PER_HOUR,
-    windowSeconds: 3600,
+    windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
   });
   if (!allowed) return rateLimitResponse(resetInSeconds);
 
