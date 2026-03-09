@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "prisma db push --skip-generate",
     "dev": "concurrently -n next,worker -c blue,green \"next dev\" \"npm run worker\"",
     "dev:next": "next dev",
     "build": "prisma generate && next build",
