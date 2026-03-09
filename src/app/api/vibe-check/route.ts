@@ -9,7 +9,7 @@ import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
 import { CONTENT_MAX_LENGTH, MAX_ACTIVE_STREAMS } from "@/lib/config";
 import { db } from "@/lib/db";
 import { enqueueAiJob } from "@/lib/queue/ai-queue";
-import { acquireStreamSlot, releaseStreamSlot } from "@/lib/redis";
+import { acquireStreamSlot, releaseStreamSlot, acquireEntryLock, releaseEntryLock } from "@/lib/redis";
 
 const vibeCheckSchema = z.object({
   mood: z.nativeEnum(Mood),
@@ -136,6 +136,23 @@ export async function POST(req: NextRequest) {
     return new Response(readable, { headers: sseHeaders() });
   }
 
+  // Acquire per-entry lock to prevent duplicate generation
+  if (entryId) {
+    const locked = await acquireEntryLock(entryId).catch(() => false);
+    if (!locked) {
+      await releaseStreamSlot();
+      // Another process is already generating — tell client to poll
+      const encoder = new TextEncoder();
+      const readable = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode(sseEvent({ queued: true, entryId })));
+          controller.close();
+        },
+      });
+      return new Response(readable, { headers: sseHeaders() });
+    }
+  }
+
   try {
     const stream = await streamVibeCheck(moodLabel, note, tags);
     const encoder = new TextEncoder();
@@ -153,6 +170,7 @@ export async function POST(req: NextRequest) {
           }
 
           await releaseStreamSlot();
+          if (entryId) await releaseEntryLock(entryId);
 
           // Persist to DB server-side
           if (entryId && fullText) {
@@ -169,6 +187,7 @@ export async function POST(req: NextRequest) {
           controller.close();
         } catch (err) {
           await releaseStreamSlot();
+          if (entryId) await releaseEntryLock(entryId);
           console.error("Vibe check stream error:", err);
 
           // Enqueue for Redis worker fallback
@@ -195,6 +214,7 @@ export async function POST(req: NextRequest) {
     return new Response(readable, { headers: sseHeaders() });
   } catch (err) {
     await releaseStreamSlot();
+    if (entryId) await releaseEntryLock(entryId);
     console.error("Vibe check generation failed:", err);
 
     // Enqueue for Redis worker fallback

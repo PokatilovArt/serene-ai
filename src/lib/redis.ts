@@ -30,6 +30,20 @@ export async function releaseStreamSlot(): Promise<void> {
   await redis.decr(STREAM_KEY);
 }
 
+// ── Per-entry processing lock ──
+
+const LOCK_PREFIX = "ai:lock:";
+const LOCK_TTL = 60; // seconds
+
+export async function acquireEntryLock(entryId: string): Promise<boolean> {
+  const result = await redis.set(`${LOCK_PREFIX}${entryId}`, "1", "EX", LOCK_TTL, "NX");
+  return result === "OK";
+}
+
+export async function releaseEntryLock(entryId: string): Promise<void> {
+  await redis.del(`${LOCK_PREFIX}${entryId}`);
+}
+
 /** Connection options for BullMQ (avoids ioredis version mismatch) */
 export const bullmqConnection = {
   host: new URL(REDIS_URL.replace(/^redis:/, "http:")).hostname,

@@ -1,5 +1,5 @@
 import { Worker, Job } from "bullmq";
-import { bullmqConnection } from "@/lib/redis";
+import { bullmqConnection, acquireEntryLock, releaseEntryLock } from "@/lib/redis";
 import { db } from "@/lib/db";
 import { containsCrisisLanguage, CRISIS_RESPONSE } from "@/lib/safety";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
@@ -18,39 +18,47 @@ async function handleAiJob(job: Job<AiJobData>) {
   // Skip if already completed
   if (entry.aiResponseStatus === "COMPLETED") return;
 
-  await db.journalEntry.update({
-    where: { id: entryId },
-    data: { aiResponseStatus: "IN_PROGRESS" },
-  });
+  // Acquire per-entry lock — skip if streaming route is already handling this
+  const locked = await acquireEntryLock(entryId);
+  if (!locked) return;
 
-  // Gibberish check
-  if (isLikelyGibberish(entry.content)) {
+  try {
     await db.journalEntry.update({
       where: { id: entryId },
-      data: {
-        aiResponse: LOW_QUALITY_RESPONSE,
-        aiResponseStatus: "SKIPPED_LOW_QUALITY",
-      },
+      data: { aiResponseStatus: "IN_PROGRESS" },
     });
-    return;
-  }
 
-  // Crisis check or normal generation
-  let aiResponse: string;
-  if (containsCrisisLanguage(entry.content)) {
-    aiResponse = CRISIS_RESPONSE;
-  } else {
-    aiResponse = await generateVibeCheck(
-      entry.mood,
-      entry.content,
-      entry.contextTags
-    );
-  }
+    // Gibberish check
+    if (isLikelyGibberish(entry.content)) {
+      await db.journalEntry.update({
+        where: { id: entryId },
+        data: {
+          aiResponse: LOW_QUALITY_RESPONSE,
+          aiResponseStatus: "SKIPPED_LOW_QUALITY",
+        },
+      });
+      return;
+    }
 
-  await db.journalEntry.update({
-    where: { id: entryId },
-    data: { aiResponse, aiResponseStatus: "COMPLETED" },
-  });
+    // Crisis check or normal generation
+    let aiResponse: string;
+    if (containsCrisisLanguage(entry.content)) {
+      aiResponse = CRISIS_RESPONSE;
+    } else {
+      aiResponse = await generateVibeCheck(
+        entry.mood,
+        entry.content,
+        entry.contextTags
+      );
+    }
+
+    await db.journalEntry.update({
+      where: { id: entryId },
+      data: { aiResponse, aiResponseStatus: "COMPLETED" },
+    });
+  } finally {
+    await releaseEntryLock(entryId);
+  }
 }
 
 export const aiWorker = new Worker<AiJobData>(
