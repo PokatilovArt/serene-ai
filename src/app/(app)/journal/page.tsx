@@ -114,7 +114,8 @@ export default function JournalPage() {
           onDelete={handleDelete}
           onEdit={handleEdit}
           streamingEntryId={streamingEntryId}
-          streamingVibeCheck={vibeCheck.isStreaming ? vibeCheck.text : undefined}
+          streamingVibeCheck={streamingEntryId ? vibeCheck.text : undefined}
+          isVibeCheckStreaming={vibeCheck.isStreaming}
           queuedEntryId={vibeCheck.queued ? streamingEntryId : null}
         />
       )}
