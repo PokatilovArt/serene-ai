@@ -23,8 +23,6 @@ export function VoiceInputButton({ onTranscript }: VoiceInputButtonProps) {
     wasListeningRef.current = isListening;
   }, [isListening, transcript, onTranscript, clear]);
 
-  if (!isSupported) return null;
-
   const handleClick = useCallback(() => {
     if (isListening) {
       stop();
@@ -33,6 +31,8 @@ export function VoiceInputButton({ onTranscript }: VoiceInputButtonProps) {
       start();
     }
   }, [isListening, start, stop, clear]);
+
+  if (!isSupported) return null;
 
   return (
     <button
