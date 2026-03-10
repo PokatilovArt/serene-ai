@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   motion,
   useInView,
@@ -23,6 +23,7 @@ import {
   Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SereneMark } from "@/components/serene-logo";
 import {
   Card,
   CardContent,
@@ -30,6 +31,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AuthModalProvider, useAuthModal } from "@/components/auth-modal-provider";
 
 /* ─────────────────────── animation helpers ─────────────────────── */
 
@@ -51,15 +53,18 @@ const stagger: Variants = {
 function Section({
   children,
   className = "",
+  id,
 }: {
   children: React.ReactNode;
   className?: string;
+  id?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
 
   return (
     <motion.section
+      id={id}
       ref={ref}
       initial="hidden"
       animate={inView ? "visible" : "hidden"}
@@ -71,9 +76,138 @@ function Section({
   );
 }
 
+/* ─────────────────── how-it-works mini demos ─────────────────── */
+
+const moods = [
+  { emoji: "😊", label: "Happy" },
+  { emoji: "😌", label: "Calm" },
+  { emoji: "😟", label: "Anxious" },
+  { emoji: "😰", label: "Overwhelmed" },
+  { emoji: "😢", label: "Sad" },
+];
+
+const typingText =
+  "Had a really productive morning but feeling a bit drained after back-to-back meetings...";
+
+function MoodDemo() {
+  const [selected, setSelected] = useState(-1);
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+
+  useEffect(() => {
+    if (!inView) return;
+    const t = setTimeout(() => setSelected(1), 1200);
+    return () => clearTimeout(t);
+  }, [inView]);
+
+  return (
+    <div ref={ref} className="mt-5 rounded-xl bg-[#F8FAFC] p-4">
+      <p className="mb-3 text-xs font-medium text-[#64748B]">How are you feeling?</p>
+      <div className="flex justify-center gap-2">
+        {moods.map((m, i) => (
+          <motion.button
+            key={m.label}
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={inView ? { opacity: 1, scale: 1 } : {}}
+            transition={{ delay: 0.3 + i * 0.1, duration: 0.35 }}
+            className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl text-lg transition-all ${
+              selected === i
+                ? "ring-2 ring-[#8B7CF6] bg-white shadow-md scale-110"
+                : "bg-white shadow-sm hover:shadow-md"
+            }`}
+          >
+            <span>{m.emoji}</span>
+            <span className="text-[9px] text-[#64748B]">{m.label}</span>
+          </motion.button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TypingDemo() {
+  const [charCount, setCharCount] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+
+  useEffect(() => {
+    if (!inView) return;
+    let i = 0;
+    const interval = setInterval(() => {
+      i++;
+      setCharCount(i);
+      if (i >= typingText.length) clearInterval(interval);
+    }, 32);
+    return () => clearInterval(interval);
+  }, [inView]);
+
+  const progress = Math.min((charCount / 50) * 100, 100);
+
+  return (
+    <div ref={ref} className="mt-5 rounded-xl bg-[#F8FAFC] p-4">
+      <div className="min-h-[72px] rounded-lg border border-[#E2E8F0] bg-white p-3 text-sm text-[#334155]">
+        {typingText.slice(0, charCount)}
+        {charCount < typingText.length && inView && (
+          <motion.span
+            animate={{ opacity: [1, 0] }}
+            transition={{ repeat: Infinity, duration: 0.6 }}
+            className="inline-block w-[2px] h-4 bg-[#8B7CF6] ml-[1px] align-text-bottom"
+          />
+        )}
+      </div>
+      <div className="mt-3 h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
+        <motion.div
+          className="h-full rounded-full bg-[#8B7CF6]"
+          initial={{ width: 0 }}
+          animate={{ width: `${progress}%` }}
+          transition={{ duration: 0.3 }}
+        />
+      </div>
+      <p className="mt-1 text-right text-[10px] text-[#94A3B8]">
+        {Math.min(charCount, typingText.length)}/{typingText.length} chars
+      </p>
+    </div>
+  );
+}
+
+function VibeCheckDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+
+  return (
+    <div ref={ref} className="mt-5">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={inView ? { opacity: 1, y: 0 } : {}}
+        transition={{ delay: 1.2, duration: 0.6 }}
+        className="rounded-xl border border-[#C7BFFF]/40 bg-gradient-to-br from-white to-[#F5F3FF] p-4 shadow-sm"
+      >
+        <div className="mb-2 flex items-center gap-2 text-[#8B7CF6]">
+          <Sparkles className="h-4 w-4" />
+          <span className="text-xs font-semibold">Your Vibe Check</span>
+        </div>
+        <p className="text-sm italic leading-relaxed text-[#475569]">
+          &ldquo;It sounds like you gave a lot of energy to others today — that&rsquo;s worth
+          acknowledging. Consider taking 10 quiet minutes just for yourself this evening.&rdquo;
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
 /* ─────────────────────── page ─────────────────────── */
 
 export default function LandingPage() {
+  return (
+    <AuthModalProvider>
+      <LandingPageContent />
+    </AuthModalProvider>
+  );
+}
+
+function LandingPageContent() {
+  const { openAuthModal } = useAuthModal();
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased">
       {/* ── nav ── */}
@@ -81,8 +215,9 @@ export default function LandingPage() {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Link
             href="/"
-            className="text-lg font-semibold tracking-tight text-[#8B7CF6]"
+            className="flex items-center gap-2 text-lg font-semibold tracking-tight text-[#8B7CF6]"
           >
+            <SereneMark className="h-7 w-7" />
             Serene
           </Link>
           <nav className="hidden items-center gap-6 text-sm text-[#475569] md:flex">
@@ -91,15 +226,15 @@ export default function LandingPage() {
             <a href="#pricing" className="hover:text-[#0F172A]">Pricing</a>
           </nav>
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/login">Sign In</Link>
+            <Button variant="ghost" size="sm" onClick={() => openAuthModal("login")}>
+              Sign In
             </Button>
             <Button
               size="sm"
-              asChild
               className="rounded-full bg-[#8B7CF6] hover:bg-[#7A6AE5]"
+              onClick={() => openAuthModal("register")}
             >
-              <Link href="/register">Get Started</Link>
+              Get Started
             </Button>
           </div>
         </div>
@@ -152,10 +287,10 @@ export default function LandingPage() {
           >
             <Button
               size="lg"
-              asChild
               className="rounded-full bg-[#8B7CF6] px-8 text-base shadow-lg shadow-[#8B7CF6]/25 hover:bg-[#7A6AE5]"
+              onClick={() => openAuthModal("register")}
             >
-              <Link href="/register">Start Journaling</Link>
+              Start Journaling
             </Button>
             <Button
               size="lg"
@@ -274,32 +409,35 @@ export default function LandingPage() {
           </motion.div>
 
           <div className="mt-16 grid gap-10 md:grid-cols-3">
-            {[
+            {([
               {
                 icon: Pencil,
                 step: "01",
                 title: "Log your mood",
                 desc: "Record how you're feeling in seconds.",
+                demo: <MoodDemo />,
               },
               {
                 icon: BookOpen,
                 step: "02",
                 title: "Reflect",
                 desc: "Write about your thoughts and experiences.",
+                demo: <TypingDemo />,
               },
               {
                 icon: Brain,
                 step: "03",
-                title: "Get AI encouragement",
+                title: "Get your Vibe Check",
                 desc: "Receive gentle insights that help you process your day.",
+                demo: <VibeCheckDemo />,
               },
-            ].map((s) => (
+            ] as const).map((s) => (
               <motion.div
                 key={s.step}
                 variants={fadeUp}
-                className="flex flex-col items-center text-center"
+                className="flex flex-col items-center rounded-2xl bg-white p-6 shadow-sm text-center"
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F3FF] shadow-sm">
                   <s.icon className="h-6 w-6 text-[#8B7CF6]" />
                 </div>
                 <span className="mt-4 text-xs font-semibold uppercase tracking-widest text-[#8B7CF6]">
@@ -309,6 +447,7 @@ export default function LandingPage() {
                 <p className="mt-1 text-[15px] leading-relaxed text-[#475569]">
                   {s.desc}
                 </p>
+                {s.demo}
               </motion.div>
             ))}
           </div>
@@ -415,7 +554,7 @@ export default function LandingPage() {
                 "7 day history",
               ]}
               cta="Start Free"
-              href="/register"
+              onClick={() => openAuthModal("register")}
             />
           </motion.div>
 
@@ -425,7 +564,7 @@ export default function LandingPage() {
               title="Pro"
               price="$10"
               period="/ month"
-              popular
+              highlighted
               features={[
                 "Unlimited journaling",
                 "Unlimited AI reflections",
@@ -434,7 +573,7 @@ export default function LandingPage() {
                 "Smart prompts",
               ]}
               cta="Upgrade to Pro"
-              href="/register"
+              onClick={() => openAuthModal("register")}
             />
           </motion.div>
 
@@ -444,6 +583,7 @@ export default function LandingPage() {
               title="Yearly"
               price="$69"
               period="/ year"
+              highlighted
               features={[
                 "Everything in Pro",
                 "Save 40%",
@@ -451,7 +591,7 @@ export default function LandingPage() {
                 "Early feature access",
               ]}
               cta="Get Yearly Plan"
-              href="/register"
+              onClick={() => openAuthModal("register")}
             />
           </motion.div>
         </div>
@@ -482,10 +622,10 @@ export default function LandingPage() {
           <motion.div variants={fadeUp} className="mt-8">
             <Button
               size="lg"
-              asChild
               className="rounded-full bg-[#8B7CF6] px-10 text-base shadow-lg shadow-[#8B7CF6]/25 hover:bg-[#7A6AE5]"
+              onClick={() => openAuthModal("register")}
             >
-              <Link href="/register">Start Journaling</Link>
+              Start Journaling
             </Button>
           </motion.div>
         </div>
@@ -495,7 +635,10 @@ export default function LandingPage() {
       <footer className="border-t border-[#E2E8F0] bg-white py-12">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-3">
           <div>
-            <p className="text-lg font-semibold text-[#8B7CF6]">Serene</p>
+            <p className="flex items-center gap-2 text-lg font-semibold text-[#8B7CF6]">
+              <SereneMark className="h-6 w-6" />
+              Serene
+            </p>
             <p className="mt-2 text-sm leading-relaxed text-[#64748B]">
               A calmer way to understand yourself.
             </p>
@@ -537,30 +680,25 @@ function PricingCard({
   period,
   features,
   cta,
-  href,
-  popular = false,
+  onClick,
+  highlighted = false,
 }: {
   title: string;
   price: string;
   period: string;
   features: string[];
   cta: string;
-  href: string;
-  popular?: boolean;
+  onClick: () => void;
+  highlighted?: boolean;
 }) {
   return (
     <Card
-      className={`relative h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
-        popular
+      className={`relative flex h-full flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
+        highlighted
           ? "border-[#8B7CF6] shadow-md ring-1 ring-[#8B7CF6]/20"
           : "border-transparent shadow-sm"
       }`}
     >
-      {popular && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#8B7CF6] px-4 py-0.5 text-xs font-medium text-white">
-          Most Popular
-        </span>
-      )}
       <CardHeader className="pb-4">
         <CardTitle className="text-lg">{title}</CardTitle>
         <div className="mt-2 flex items-baseline gap-1">
@@ -570,7 +708,7 @@ function PricingCard({
           )}
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+      <CardContent className="flex flex-1 flex-col gap-6">
         <ul className="space-y-3">
           {features.map((f) => (
             <li key={f} className="flex items-start gap-2 text-sm text-[#475569]">
@@ -579,15 +717,16 @@ function PricingCard({
             </li>
           ))}
         </ul>
+        <div className="mt-auto" />
         <Button
-          asChild
+          onClick={onClick}
           className={`w-full rounded-full ${
-            popular
+            highlighted
               ? "bg-[#8B7CF6] hover:bg-[#7A6AE5]"
               : "bg-[#0F172A] hover:bg-[#1E293B]"
           }`}
         >
-          <Link href={href}>{cta}</Link>
+          {cta}
         </Button>
       </CardContent>
     </Card>

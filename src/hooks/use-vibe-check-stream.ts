@@ -13,6 +13,7 @@ interface VibeCheckStreamState {
   text: string;
   isStreaming: boolean;
   error: string | null;
+  queued: boolean;
 }
 
 export function useVibeCheckStream() {
@@ -20,6 +21,7 @@ export function useVibeCheckStream() {
     text: "",
     isStreaming: false,
     error: null,
+    queued: false,
   });
   const abortRef = useRef<AbortController | null>(null);
 
@@ -30,7 +32,7 @@ export function useVibeCheckStream() {
       const controller = new AbortController();
       abortRef.current = controller;
 
-      setState({ text: "", isStreaming: true, error: null });
+      setState({ text: "", isStreaming: true, error: null, queued: false });
 
       let fullText = "";
 
@@ -64,7 +66,6 @@ export function useVibeCheckStream() {
           buffer += decoder.decode(value, { stream: true });
 
           const lines = buffer.split("\n\n");
-          // Keep the last incomplete chunk in the buffer
           buffer = lines.pop() ?? "";
 
           for (const line of lines) {
@@ -72,11 +73,17 @@ export function useVibeCheckStream() {
             if (!trimmed.startsWith("data: ")) continue;
 
             const json = trimmed.slice(6);
-            let event: { token?: string; done?: boolean; error?: string };
+            let event: { token?: string; done?: boolean; error?: string; queued?: boolean };
             try {
               event = JSON.parse(json);
             } catch {
               continue;
+            }
+
+            // Queued for background processing (capacity limit or stream failure)
+            if (event.queued) {
+              setState((prev) => ({ ...prev, isStreaming: false, queued: true }));
+              return fullText;
             }
 
             if (event.error) {
@@ -92,14 +99,7 @@ export function useVibeCheckStream() {
             }
 
             if (event.done) {
-              // Persist the completed vibe check to the DB
-              if (entryId && fullText) {
-                fetch(`/api/entries/${entryId}/vibe-check`, {
-                  method: "PATCH",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ aiResponse: fullText }),
-                }).catch(console.error);
-              }
+              // Server now handles DB persistence — no client PATCH needed
             }
           }
         }
@@ -126,5 +126,9 @@ export function useVibeCheckStream() {
     setState((prev) => ({ ...prev, isStreaming: false }));
   }, []);
 
-  return { ...state, start, stop };
+  const reset = useCallback(() => {
+    setState({ text: "", isStreaming: false, error: null, queued: false });
+  }, []);
+
+  return { ...state, start, stop, reset };
 }
