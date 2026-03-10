@@ -103,21 +103,21 @@ function MoodDemo() {
   return (
     <div ref={ref} className="mt-5 rounded-xl bg-[#F8FAFC] p-4">
       <p className="mb-3 text-xs font-medium text-[#64748B]">How are you feeling?</p>
-      <div className="flex justify-center gap-2">
+      <div className="flex gap-2">
         {moods.map((m, i) => (
           <motion.button
             key={m.label}
             initial={{ opacity: 0, scale: 0.5 }}
             animate={inView ? { opacity: 1, scale: 1 } : {}}
             transition={{ delay: 0.3 + i * 0.1, duration: 0.35 }}
-            className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl text-lg transition-all ${
+            className={`flex h-14 w-12 flex-col items-center rounded-xl text-lg transition-all ${
               selected === i
                 ? "ring-2 ring-[#8B7CF6] bg-white shadow-md scale-110"
                 : "bg-white shadow-sm hover:shadow-md"
             }`}
           >
             <span>{m.emoji}</span>
-            <span className="text-[9px] text-[#64748B]">{m.label}</span>
+            <span className="text-[9px] text-[#64748B]">{m.label === "Overwhelmed" ? "Over-whelmed" : m.label}</span>
           </motion.button>
         ))}
       </div>
