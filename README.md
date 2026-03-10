@@ -38,11 +38,11 @@ openssl rand -base64 32
 # 4. Start PostgreSQL and Redis (if not running)
 docker compose up -d db redis
 
-# 5. Push database schema
-npx prisma db push
-
-# 6. Start dev server
+# 5. Start dev server (auto-pushes Prisma schema)
 npm run dev
+
+# 6. In a separate terminal — start the BullMQ worker
+npm run worker
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
@@ -56,14 +56,6 @@ cp .env.example .env
 
 # 2. Run everything (PostgreSQL + Redis + App)
 docker compose up --build
-```
-
-### BullMQ Worker (optional)
-
-For background AI processing via the Redis queue:
-
-```bash
-npm run worker
 ```
 
 ## Project Structure
