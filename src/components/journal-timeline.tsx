@@ -10,6 +10,7 @@ interface JournalTimelineProps {
   onEdit: (id: string) => void;
   streamingEntryId?: string | null;
   streamingVibeCheck?: string;
+  isVibeCheckStreaming?: boolean;
   queuedEntryId?: string | null;
 }
 
@@ -60,6 +61,7 @@ export function JournalTimeline({
   onEdit,
   streamingEntryId,
   streamingVibeCheck,
+  isVibeCheckStreaming,
   queuedEntryId,
 }: JournalTimelineProps) {
   const groups = useMemo(() => groupByDate(entries), [entries]);
@@ -115,7 +117,7 @@ export function JournalTimeline({
                   entry={entry}
                   onDelete={onDelete}
                   onEdit={onEdit}
-                  isStreaming={entry.id === streamingEntryId}
+                  isStreaming={entry.id === streamingEntryId && !!isVibeCheckStreaming}
                   streamingText={entry.id === streamingEntryId ? streamingVibeCheck : undefined}
                   isQueued={entry.id === queuedEntryId}
                 />
