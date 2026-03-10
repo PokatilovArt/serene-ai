@@ -51,6 +51,10 @@
     --input: 217.2 32.6% 17.5%;
     --ring: 263 70% 50%;
   }
+
+  #how-it-works button span:last-child {
+    line-height: normal;
+  }
 }
 
 @layer base {
