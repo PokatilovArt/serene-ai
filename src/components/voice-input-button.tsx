@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { useVoiceInput } from "@/hooks/use-voice-input";
 import { cn } from "@/lib/utils";
@@ -12,28 +12,27 @@ interface VoiceInputButtonProps {
 export function VoiceInputButton({ onTranscript }: VoiceInputButtonProps) {
   const { transcript, isListening, isSupported, start, stop, clear } =
     useVoiceInput();
-  const prevTranscriptRef = useRef("");
+  const wasListeningRef = useRef(false);
 
+  // Emit transcript only once — when recording stops and we have text
   useEffect(() => {
-    if (transcript && transcript !== prevTranscriptRef.current) {
+    if (wasListeningRef.current && !isListening && transcript) {
       onTranscript(transcript);
-      prevTranscriptRef.current = transcript;
+      clear();
     }
-  }, [transcript, onTranscript]);
+    wasListeningRef.current = isListening;
+  }, [isListening, transcript, onTranscript, clear]);
 
   if (!isSupported) return null;
 
-  function handleClick() {
+  const handleClick = useCallback(() => {
     if (isListening) {
       stop();
-      clear();
-      prevTranscriptRef.current = "";
     } else {
       clear();
-      prevTranscriptRef.current = "";
       start();
     }
-  }
+  }, [isListening, start, stop, clear]);
 
   return (
     <button
