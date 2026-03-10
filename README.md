@@ -122,3 +122,51 @@ src/
 - **Data isolation** — each user only sees their own entries
 - **Credential + OAuth** — email/password registration or Google sign-in
 - **Background processing** — BullMQ worker for queued AI generation with Redis locking
+
+
+## Flow Principles
+
+Streaming-first
++
+Redis queue fallback
++
+Concurrency limits
++
+Rate limits
++
+Redis processing locks
+
+
+## High-Level Flow
+
+User submits journal entry
+        │
+        ▼
+Next.js API
+        │
+        ├─ Save entry
+        │   aiResponseStatus = "processing"
+        │
+        ├─ Check per-user rate limit
+        │
+        ├─ Check streaming concurrency limit
+        │
+        ├─ If allowed → start streaming OpenAI response
+        │
+        ├─ Stream tokens to UI
+        │
+        ├─ Save final response
+        │
+        └─ If streaming fails OR limit reached
+                 │
+                 ▼
+             Enqueue Redis job
+                 │
+                 ▼
+               Worker
+                 │
+                 ▼
+         Generate AI response
+                 │
+                 ▼
+         Save response to DB
