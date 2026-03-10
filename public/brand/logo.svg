@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" fill="none">
+  <!-- Leaf/droplet icon -->
+  <g transform="translate(4, 4)">
+    <path d="M28 0C28 0 56 20 56 36C56 51.464 43.464 56 28 56C12.536 56 0 51.464 0 36C0 20 28 0 28 0Z" fill="url(#leaf-grad)" opacity="0.9"/>
+    <path d="M28 12C28 12 16 28 16 36C16 42.627 21.373 48 28 48" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+    <circle cx="28" cy="22" r="3" fill="white" opacity="0.45"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="76" y="45" font-family="'Inter', 'SF Pro Display', -apple-system, sans-serif" font-size="38" font-weight="300" letter-spacing="-0.5" fill="#334155">serene</text>
+  <defs>
+    <linearGradient id="leaf-grad" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="50%" stop-color="#8B7CF6"/>
+      <stop offset="100%" stop-color="#7DA8F7"/>
+    </linearGradient>
+  </defs>
+</svg>

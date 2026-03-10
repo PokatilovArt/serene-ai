@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { journalEntrySchema } from "@/lib/validations";
 import { isLikelyGibberish, LOW_QUALITY_RESPONSE } from "@/lib/gibberish";
-import { ENTRIES_DEFAULT_LIMIT, ENTRIES_MAX_LIMIT } from "@/lib/config";
+import { ENTRIES_DEFAULT_LIMIT, ENTRIES_MAX_LIMIT, RATE_LIMIT_ENTRIES_PER_HOUR, RATE_LIMIT_WINDOW_SECONDS } from "@/lib/config";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { z } from "zod";
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser();
@@ -12,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = req.nextUrl;
   const limit = Math.min(Number(searchParams.get("limit") ?? ENTRIES_DEFAULT_LIMIT), ENTRIES_MAX_LIMIT);
-  const cursor = searchParams.get("cursor") ?? undefined;
+  const cursor = z.string().cuid().optional().parse(searchParams.get("cursor") ?? undefined);
 
   const entries = await db.journalEntry.findMany({
     where: { userId: user.id },
@@ -33,6 +35,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await getAuthenticatedUser();
   if (!user) return unauthorizedResponse();
+
+  const { allowed, resetInSeconds } = await checkRateLimit(user.id, {
+    prefix: "rl:entries",
+    limit: RATE_LIMIT_ENTRIES_PER_HOUR,
+    windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+  });
+  if (!allowed) return rateLimitResponse(resetInSeconds);
 
   const body = await req.json();
   const parsed = journalEntrySchema.safeParse(body);
